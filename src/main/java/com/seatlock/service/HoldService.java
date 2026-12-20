@@ -49,6 +49,9 @@ public class HoldService {
         }
 
         seat.hold();
+
+        seatRepository.flush();
+        
         Instant expiresAt = clock.instant().plus(holdDuration);
         return holdRepository.save(new Hold(seat, customerId, idempotencyKey, expiresAt));
     }

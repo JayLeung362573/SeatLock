@@ -12,6 +12,12 @@ HoldExpiryJob (planned) → HoldService → Repository → PostgreSQL
 - holds.idempotency_key: UNIQUE, so the same request can't create two holds
 - uq_holds_one_live_per_seat: at most one ACTIVE/CONFIRMED hold per seat (DB safety net)
 
+## Concurrency
+Two requests can both read a seat as AVAILABLE. HoldService flushes the seat UPDATE
+("... WHERE id=? AND version=?") right away; PostgreSQL row-locks it, so the second request
+waits, then matches 0 rows → ObjectOptimisticLockingFailureException → 409.
+The partial unique index (one live hold per seat) is a second, database-level guarantee.
+
 ## Files (current)
 | File | Purpose |
 |---|---|
@@ -34,7 +40,6 @@ HoldExpiryJob (planned) → HoldService → Repository → PostgreSQL
 | src/main/java/com/seatlock/dto/EventResponse.java | Event JSON returned by the API |
 | src/main/java/com/seatlock/dto/SeatResponse.java | Seat JSON returned by the API; maps from entity |
 | src/main/java/com/seatlock/exception/NotFoundException.java | Thrown for missing resources → 404 |
-| src/main/java/com/seatlock/exception/GlobalExceptionHandler.java | Maps exceptions to ProblemDetail JSON (404, 400 with field errors) |
 | src/main/resources/application.yml | Config; DB settings from env vars with local defaults |
 | src/main/resources/db/migration/V1__init.sql | Flyway migration: tables, constraints, partial indexes |
 | src/test/java/com/seatlock/TestcontainersConfiguration.java | Starts a throwaway PostgreSQL 17 container for tests |
@@ -44,13 +49,12 @@ HoldExpiryJob (planned) → HoldService → Repository → PostgreSQL
 | src/test/java/com/seatlock/HoldControllerTest.java | HTTP tests: hold, 409s, idempotent replay, confirm, ownership |
 | src/main/java/com/seatlock/config/ClockConfig.java | Clock bean; services get "now" from it so tests can control time |
 | src/main/java/com/seatlock/controller/HoldController.java | HTTP: create hold (requires Idempotency-Key header), confirm hold |
-| src/main/java/com/seatlock/service/HoldService.java | Hold/confirm rules, idempotent replay, 409 on conflicts; relies on dirty checking |
-| src/main/java/com/seatlock/repository/HoldRepository.java | Hold queries; findByIdempotencyKey for retries |
 | src/main/java/com/seatlock/dto/CreateHoldRequest.java | Hold request body: seatId, customerId (validated) |
 | src/main/java/com/seatlock/dto/ConfirmHoldRequest.java | Confirm request body: customerId |
 | src/main/java/com/seatlock/dto/HoldResponse.java | Hold JSON returned by the API |
 | src/main/java/com/seatlock/exception/ConflictException.java | Thrown on state conflicts → 409 |
+| src/test/java/com/seatlock/ConcurrentHoldTest.java | 50 real HTTP requests race for one seat (x5): exactly one 201, rest 409, DB has one ACTIVE hold |
 | docs/ARCHITECTURE.md | This file |
 
 ## Planned
-Concurrency handling + ConcurrentHoldTest, HoldExpiryJob, .github/workflows/ci.yml
+Idempotency race (step 7), HoldExpiryJob (step 8), .github/workflows/ci.yml (step 9)
