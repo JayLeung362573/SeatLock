@@ -21,3 +21,7 @@ management:
 
 seatlock:
   hold-duration: PT10M
+
+logging:
+  level:
+    org.hibernate.SQL: debug

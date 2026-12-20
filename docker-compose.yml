@@ -9,6 +9,23 @@ services:
       - "127.0.0.1:5435:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seatlock -d seatlock"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/seatlock
+      DB_USERNAME: seatlock
+      DB_PASSWORD: seatlock
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   pgdata:

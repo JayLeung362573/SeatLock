@@ -17,7 +17,9 @@ HoldExpiryJob (planned) → HoldService → Repository → PostgreSQL
 |---|---|
 | pom.xml | Maven build: Java 21, Spring Boot 4.2 starters, dependencies |
 | mvnw, mvnw.cmd, .mvn/ | Maven wrapper; builds without installing Maven |
-| docker-compose.yml | Local PostgreSQL 17 on 127.0.0.1:5435 (5433/5434 used by other projects) |
+| docker-compose.yml | Local stack: PostgreSQL 17 (127.0.0.1:5435, healthcheck) + app (8080, connects to db:5432) |
+| Dockerfile | Multi-stage build: JDK stage builds the jar, JRE stage runs it as non-root |
+| .dockerignore | Keeps target/, .git, logs out of the image build |
 | src/main/java/com/seatlock/SeatlockApplication.java | Entry point; starts Spring and auto-configuration |
 | src/main/java/com/seatlock/entity/Event.java | JPA entity for events (name, start time) |
 | src/main/java/com/seatlock/entity/Seat.java | JPA entity for seats; guarded status changes; @Version for optimistic locking |
@@ -51,4 +53,4 @@ HoldExpiryJob (planned) → HoldService → Repository → PostgreSQL
 | docs/ARCHITECTURE.md | This file |
 
 ## Planned
-Concurrency handling + ConcurrentHoldTest, HoldExpiryJob, Dockerfile, .github/workflows/ci.yml
+Concurrency handling + ConcurrentHoldTest, HoldExpiryJob, .github/workflows/ci.yml
