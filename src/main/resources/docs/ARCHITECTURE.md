@@ -39,7 +39,16 @@ HoldExpiryJob (planned) → HoldService → Repository → PostgreSQL
 | src/test/java/com/seatlock/TestSeatlockApplication.java | Optional: runs the app locally with a Testcontainers PostgreSQL |
 | src/test/java/com/seatlock/SeatlockApplicationTests.java | Checks the app starts: Flyway runs, Hibernate validates the schema |
 | src/test/java/com/seatlock/EventControllerTest.java | HTTP tests: create + list seats, 404, 400 validation |
+| src/test/java/com/seatlock/HoldControllerTest.java | HTTP tests: hold, 409s, idempotent replay, confirm, ownership |
+| src/main/java/com/seatlock/config/ClockConfig.java | Clock bean; services get "now" from it so tests can control time |
+| src/main/java/com/seatlock/controller/HoldController.java | HTTP: create hold (requires Idempotency-Key header), confirm hold |
+| src/main/java/com/seatlock/service/HoldService.java | Hold/confirm rules, idempotent replay, 409 on conflicts; relies on dirty checking |
+| src/main/java/com/seatlock/repository/HoldRepository.java | Hold queries; findByIdempotencyKey for retries |
+| src/main/java/com/seatlock/dto/CreateHoldRequest.java | Hold request body: seatId, customerId (validated) |
+| src/main/java/com/seatlock/dto/ConfirmHoldRequest.java | Confirm request body: customerId |
+| src/main/java/com/seatlock/dto/HoldResponse.java | Hold JSON returned by the API |
+| src/main/java/com/seatlock/exception/ConflictException.java | Thrown on state conflicts → 409 |
 | docs/ARCHITECTURE.md | This file |
 
 ## Planned
-HoldRepository, HoldService, HoldController, ConflictException, job/, Dockerfile, .github/workflows/ci.yml
+Concurrency handling + ConcurrentHoldTest, HoldExpiryJob, Dockerfile, .github/workflows/ci.yml
