@@ -24,12 +24,22 @@ HoldExpiryJob (planned) → HoldService → Repository → PostgreSQL
 | src/main/java/com/seatlock/entity/SeatStatus.java | Enum: AVAILABLE, HELD, BOOKED |
 | src/main/java/com/seatlock/entity/Hold.java | JPA entity for a 10-min seat claim; guarded transitions; idempotency key |
 | src/main/java/com/seatlock/entity/HoldStatus.java | Enum: ACTIVE, CONFIRMED, EXPIRED, RELEASED |
+| src/main/java/com/seatlock/controller/EventController.java | HTTP endpoints: create event, list seats; no business logic |
+| src/main/java/com/seatlock/service/EventService.java | Creates event + N seats in one @Transactional; 404 for unknown event |
+| src/main/java/com/seatlock/repository/EventRepository.java | Spring Data repository for events (CRUD generated) |
+| src/main/java/com/seatlock/repository/SeatRepository.java | Seat queries; derived query findByEventIdOrderBySeatNumberAsc |
+| src/main/java/com/seatlock/dto/CreateEventRequest.java | Request body + validation rules (name, future start, 1–500 seats) |
+| src/main/java/com/seatlock/dto/EventResponse.java | Event JSON returned by the API |
+| src/main/java/com/seatlock/dto/SeatResponse.java | Seat JSON returned by the API; maps from entity |
+| src/main/java/com/seatlock/exception/NotFoundException.java | Thrown for missing resources → 404 |
+| src/main/java/com/seatlock/exception/GlobalExceptionHandler.java | Maps exceptions to ProblemDetail JSON (404, 400 with field errors) |
 | src/main/resources/application.yml | Config; DB settings from env vars with local defaults |
 | src/main/resources/db/migration/V1__init.sql | Flyway migration: tables, constraints, partial indexes |
 | src/test/java/com/seatlock/TestcontainersConfiguration.java | Starts a throwaway PostgreSQL 17 container for tests |
 | src/test/java/com/seatlock/TestSeatlockApplication.java | Optional: runs the app locally with a Testcontainers PostgreSQL |
 | src/test/java/com/seatlock/SeatlockApplicationTests.java | Checks the app starts: Flyway runs, Hibernate validates the schema |
+| src/test/java/com/seatlock/EventControllerTest.java | HTTP tests: create + list seats, 404, 400 validation |
 | docs/ARCHITECTURE.md | This file |
 
 ## Planned
-controller/, service/, repository/, dto/, exception/, job/, Dockerfile, .github/workflows/ci.yml
+HoldRepository, HoldService, HoldController, ConflictException, job/, Dockerfile, .github/workflows/ci.yml
