@@ -17,6 +17,9 @@ Two requests can both read a seat as AVAILABLE. HoldService flushes the seat UPD
 ("... WHERE id=? AND version=?") right away; PostgreSQL row-locks it, so the second request
 waits, then matches 0 rows → ObjectOptimisticLockingFailureException → 409.
 The partial unique index (one live hold per seat) is a second, database-level guarantee.
+Idempotency race: two requests with the same key can both miss the lookup. If the attempt fails
+(seat already HELD, optimistic lock, or unique-key violation), createHold looks the key up again after rollback:
+same request → return the winner's hold; different request → 409; key not found → normal seat conflict 409.
 
 ## Files (current)
 | File | Purpose |
@@ -53,8 +56,8 @@ The partial unique index (one live hold per seat) is a second, database-level gu
 | src/main/java/com/seatlock/dto/ConfirmHoldRequest.java | Confirm request body: customerId |
 | src/main/java/com/seatlock/dto/HoldResponse.java | Hold JSON returned by the API |
 | src/main/java/com/seatlock/exception/ConflictException.java | Thrown on state conflicts → 409 |
-| src/test/java/com/seatlock/ConcurrentHoldTest.java | 50 real HTTP requests race for one seat (x5): exactly one 201, rest 409, DB has one ACTIVE hold |
+| src/test/java/com/seatlock/ConcurrentHoldTest.java | 50 real HTTP requests per race (x5 each): one seat/many keys → 1 winner; same key retried → same hold; same key/different seats → 1 hold |
 | docs/ARCHITECTURE.md | This file |
 
 ## Planned
-Idempotency race (step 7), HoldExpiryJob (step 8), .github/workflows/ci.yml (step 9)
+HoldExpiryJob (step 8), .github/workflows/ci.yml (step 9)
