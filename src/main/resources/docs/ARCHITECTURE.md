@@ -4,7 +4,7 @@
 Client → Controller (HTTP, validation) → Service (rules, @Transactional, locking)
 → Repository (Spring Data JPA) → PostgreSQL (schema via Flyway)
 
-HoldExpiryJob (planned) → HoldService → Repository → PostgreSQL
+HoldExpiryJob (every 30 s)
 
 ## Data model
 - events 1 ── * seats 1 ── * holds
@@ -20,6 +20,8 @@ The partial unique index (one live hold per seat) is a second, database-level gu
 Idempotency race: two requests with the same key can both miss the lookup. If the attempt fails
 (seat already HELD, optimistic lock, or unique-key violation), createHold looks the key up again after rollback:
 same request → return the winner's hold; different request → 409; key not found → normal seat conflict 409.
+Confirm vs expiry: both load hold + seat in one query and both update the seat, so @Version
+lets only one commit. The loser's transaction rolls back completely.
 
 ## Files (current)
 | File | Purpose |
@@ -30,6 +32,10 @@ same request → return the winner's hold; different request → 409; key not fo
 | Dockerfile | Multi-stage build: JDK stage builds the jar, JRE stage runs it as non-root |
 | .dockerignore | Keeps target/, .git, logs out of the image build |
 | src/main/java/com/seatlock/SeatlockApplication.java | Entry point; starts Spring and auto-configuration |
+| src/test/java/com/seatlock/MutableClock.java | Fake clock that tests can move forward |
+| src/test/java/com/seatlock/HoldExpiryJobTest.java | Expiry rules, plus confirm vs expiry race (x10) |
+| src/main/java/com/seatlock/config/SchedulingConfig.java | Enables @Scheduled jobs |
+| src/main/java/com/seatlock/job/HoldExpiryJob.java | Every 30 s: expires up to 100 due holds, one transaction each |
 | src/main/java/com/seatlock/entity/Event.java | JPA entity for events (name, start time) |
 | src/main/java/com/seatlock/entity/Seat.java | JPA entity for seats; guarded status changes; @Version for optimistic locking |
 | src/main/java/com/seatlock/entity/SeatStatus.java | Enum: AVAILABLE, HELD, BOOKED |
@@ -39,6 +45,7 @@ same request → return the winner's hold; different request → 409; key not fo
 | src/main/java/com/seatlock/service/EventService.java | Creates event + N seats in one @Transactional; 404 for unknown event |
 | src/main/java/com/seatlock/repository/EventRepository.java | Spring Data repository for events (CRUD generated) |
 | src/main/java/com/seatlock/repository/SeatRepository.java | Seat queries; derived query findByEventIdOrderBySeatNumberAsc |
+| src/main/java/com/seatlock/repository/HoldRepository.java | Hold queries: by idempotency key, hold + seat in one query, due holds |
 | src/main/java/com/seatlock/dto/CreateEventRequest.java | Request body + validation rules (name, future start, 1–500 seats) |
 | src/main/java/com/seatlock/dto/EventResponse.java | Event JSON returned by the API |
 | src/main/java/com/seatlock/dto/SeatResponse.java | Seat JSON returned by the API; maps from entity |
@@ -60,4 +67,4 @@ same request → return the winner's hold; different request → 409; key not fo
 | docs/ARCHITECTURE.md | This file |
 
 ## Planned
-HoldExpiryJob (step 8), .github/workflows/ci.yml (step 9)
+.github/workflows/ci.yml (step 9)

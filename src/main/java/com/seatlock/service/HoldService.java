@@ -15,7 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.data.domain.PageRequest;
 
+import java.util.List;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -58,7 +60,7 @@ public class HoldService {
 
     @Transactional
     public Hold confirmHold(Long holdId, String customerId) {
-        Hold hold = holdRepository.findById(holdId)
+        Hold hold = holdRepository.findWithSeatById(holdId)
                 .filter(h -> h.getCustomerId().equals(customerId))
                 .orElseThrow(() -> new NotFoundException("Hold " + holdId + " not found"));
         if (hold.getStatus() != HoldStatus.ACTIVE) {
@@ -71,6 +73,24 @@ public class HoldService {
         hold.confirm();
         hold.getSeat().book();
         return hold;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Long> findDueHoldIds(int limit) {
+        return holdRepository.findDueHoldIds(clock.instant(), PageRequest.of(0, limit));
+    }
+
+    /** Returns false if the hold was confirmed or already expired in the meantime. */
+    @Transactional
+    public boolean expireHold(Long holdId) {
+        Hold hold = holdRepository.findWithSeatById(holdId)
+                .orElseThrow(() -> new NotFoundException("Hold " + holdId + " not found"));
+        if (!hold.isExpiredAt(clock.instant())) {
+            return false;
+        }
+        hold.expire();
+        hold.getSeat().release();
+        return true;
     }
 
     /** Runs inside the TransactionTemplate's transaction. */
