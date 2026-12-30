@@ -22,7 +22,3 @@ management:
 seatlock:
   hold-duration: PT10M
   expiry-interval: PT30S
-
-logging:
-  level:
-    org.hibernate.SQL: debug
