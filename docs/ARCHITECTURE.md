@@ -65,7 +65,7 @@ lets only one commit. The loser's transaction rolls back completely.
 | src/main/java/com/seatlock/exception/ConflictException.java | Thrown on state conflicts → 409 |
 | src/main/java/com/seatlock/exception/GlobalExceptionHandler.java | Maps exceptions to JSON errors: 400, 404, 409 |
 | src/test/java/com/seatlock/ConcurrentHoldTest.java | 50 real HTTP requests per race (x5 each): one seat/many keys → 1 winner; same key retried → same hold; same key/different seats → 1 hold |
-| .github/workflows/ci.yml | CI: runs all tests and builds the Docker image on every push |
+| .github/workflows/ci.yml | CI: runs all tests, builds the Docker image, and publishes it to ghcr.io from main |
 | src/main/java/com/seatlock/service/HoldService.java | Hold, confirm and expire rules; re-checks the Idempotency-Key after any conflict |
 | docs/ARCHITECTURE.md | This file |
 

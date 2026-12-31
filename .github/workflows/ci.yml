@@ -7,6 +7,10 @@ on:
 
 permissions:
   contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/jayleung362573/seatlock
 
 jobs:
   build:
@@ -28,7 +32,15 @@ jobs:
         run: ./mvnw -B verify
 
       - name: Build Docker image
-        run: docker build -t seatlock:ci .
+        run: docker build -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push Docker image
+        if: github.event_name == 'push'
+        run: docker push --all-tags "$IMAGE"
 
       - name: Upload test reports on failure
         if: failure()
