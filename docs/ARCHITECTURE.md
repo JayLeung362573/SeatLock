@@ -69,5 +69,7 @@ lets only one commit. The loser's transaction rolls back completely.
 | src/main/java/com/seatlock/service/HoldService.java | Hold, confirm and expire rules; re-checks the Idempotency-Key after any conflict |
 | docs/ARCHITECTURE.md | This file |
 
-## Planned
-AWS deployment (EC2 + RDS), full README
+## Deployment
+- EC2 (Amazon Linux 2023) runs the image from ghcr.io in Docker, port 80 → 8080
+- RDS PostgreSQL 17: no public access; port 5432 is open only to the app's security group
+- Database settings come from an env file on the server and are never stored in Git
